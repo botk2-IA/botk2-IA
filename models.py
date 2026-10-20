@@ -30,6 +30,7 @@ class Clinic(Base):
     bot_info         = Column(Text, default="")           # precios, obras sociales, indicaciones, etc.
     bot_confirm_note = Column(Text, default="")           # texto extra al confirmar un turno
     bot_days_ahead   = Column(Integer, default=14)        # con cuántos días de anticipación ofrece turnos
+    bot_mode         = Column(String(20), default="clasico")  # estilo: clasico (menús) | conversacional
     created_at       = Column(DateTime(timezone=True), server_default=func.now())
 
     patients      = relationship("Patient",      back_populates="clinic")

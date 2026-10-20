@@ -46,6 +46,7 @@ def _run_migration():
         "ALTER TABLE clinics ADD COLUMN IF NOT EXISTS bot_info TEXT DEFAULT ''",
         "ALTER TABLE clinics ADD COLUMN IF NOT EXISTS bot_confirm_note TEXT DEFAULT ''",
         "ALTER TABLE clinics ADD COLUMN IF NOT EXISTS bot_days_ahead INTEGER DEFAULT 14",
+        "ALTER TABLE clinics ADD COLUMN IF NOT EXISTS bot_mode VARCHAR(20) DEFAULT 'clasico'",
         # El DNI cifrado no entra en VARCHAR(30)
         "ALTER TABLE patients ALTER COLUMN dni TYPE TEXT",
     ]
@@ -1221,6 +1222,7 @@ def settings_bot_save(
     bot_info: str = Form(""),
     bot_confirm_note: str = Form(""),
     bot_days_ahead: int = Form(14),
+    bot_mode: str = Form("clasico"),
     db: Session = Depends(database.get_db),
     clinic: models.Clinic = Depends(auth_module.get_current_clinic),
 ):
@@ -1229,6 +1231,7 @@ def settings_bot_save(
     clinic.bot_info         = bot_info.strip()[:1500]
     clinic.bot_confirm_note = bot_confirm_note.strip()[:500]
     clinic.bot_days_ahead   = bot_days_ahead if bot_days_ahead in BOT_DAYS_AHEAD_OPTIONS else 14
+    clinic.bot_mode         = bot_mode if bot_mode in chatbot.MODOS else "clasico"
     db.commit()
     return RedirectResponse("/settings?saved=1#bot", status_code=302)
 
@@ -1443,7 +1446,12 @@ async def whatsapp_webhook(
             return {"status": "ok"}
         msg = messages[0]
         phone = msg["from"]
-        body = msg.get("text", {}).get("body", "").strip()
+        tipo = msg.get("type", "text")
+        if tipo == "text":
+            body = msg.get("text", {}).get("body", "").strip()
+        else:
+            # audio, imagen, sticker, etc.: el bot le explica al paciente que escriba
+            body = chatbot.MEDIA_PREFIX + tipo
         to_phone_id = str((changes.get("metadata") or {}).get("phone_number_id", ""))
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         return {"status": "ok"}
@@ -1462,7 +1470,7 @@ async def whatsapp_webhook(
 
     reply = chatbot.process_message(phone, body, db, clinic_id)
 
-    if wa_token and wa_phone_id:
+    if reply and wa_token and wa_phone_id:
         url = f"https://graph.facebook.com/v21.0/{wa_phone_id}/messages"
         headers = {"Authorization": f"Bearer {wa_token}", "Content-Type": "application/json"}
         payload = {"messaging_product": "whatsapp", "to": phone, "type": "text", "text": {"body": reply}}

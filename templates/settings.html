@@ -108,6 +108,27 @@
       <p class="text-xs text-slate-400 mb-4">Lo que escribas acá lo usa el bot de WhatsApp al hablar con tus pacientes. Todos los campos son opcionales.</p>
       <div class="space-y-4">
         <div>
+          <label class="form-label">Estilo del bot</label>
+          {% set modo = clinic.bot_mode or 'clasico' %}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="block border-2 rounded-xl p-4 cursor-pointer {% if modo == 'clasico' %}border-blue-500 bg-blue-50{% else %}border-slate-200{% endif %}">
+              <span class="flex items-center gap-2 font-semibold text-slate-800">
+                <input type="radio" name="bot_mode" value="clasico" {% if modo == 'clasico' %}checked{% endif %} class="accent-blue-600"/> Clásico
+              </span>
+              <span class="block text-xs text-slate-500 mt-1">Menús numerados: el paciente responde 1, 2, 3… Simple y directo.</span>
+              <span class="block mt-3 bg-white border border-slate-200 rounded-lg p-2.5 text-xs text-slate-600 leading-relaxed">📅 Fechas disponibles:<br/>1️⃣ Martes 03/11<br/>2️⃣ Miércoles 04/11<br/>Elegí el número 👆</span>
+            </label>
+            <label class="block border-2 rounded-xl p-4 cursor-pointer {% if modo == 'conversacional' %}border-blue-500 bg-blue-50{% else %}border-slate-200{% endif %}">
+              <span class="flex items-center gap-2 font-semibold text-slate-800">
+                <input type="radio" name="bot_mode" value="conversacional" {% if modo == 'conversacional' %}checked{% endif %} class="accent-blue-600"/> Conversacional
+              </span>
+              <span class="block text-xs text-slate-500 mt-1">Habla como una persona y el paciente responde con sus palabras.</span>
+              <span class="block mt-3 bg-white border border-slate-200 rounded-lg p-2.5 text-xs text-slate-600 leading-relaxed">📅 Estos días tengo lugar:<br/>• Martes 03/11<br/>• Miércoles 04/11<br/>¿Qué día te queda mejor?</span>
+            </label>
+          </div>
+          <p class="text-xs text-slate-400 mt-2">En los dos estilos el paciente puede escribir con sus palabras (“el martes”, “a las 4”, “sí dale”), pedir <b>ayuda</b> o <b>volver</b> un paso atrás.</p>
+        </div>
+        <div>
           <label class="form-label">Saludo inicial</label>
           <textarea name="bot_welcome" rows="2" maxlength="500" class="form-input"
             placeholder="👋 ¡Hola! Soy el asistente de {{ clinic.name }}.">{{ clinic.bot_welcome or '' }}</textarea>
