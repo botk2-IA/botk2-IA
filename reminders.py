@@ -12,7 +12,7 @@ import models
 import database
 
 
-DAYS_ES   = ["lunes","martes","miercoles","jueves","viernes","sabado","domingo"]
+DAYS_ES   = ["lunes","martes","miércoles","jueves","viernes","sábado","domingo"]
 MONTHS_ES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto",
              "septiembre","octubre","noviembre","diciembre"]
 
@@ -65,7 +65,7 @@ def _build_payload(phone: str, patient_name: str, clinic_name: str,
                     "parameters": [
                         {"type": "text", "text": patient_name},
                         {"type": "text", "text": clinic_name},
-                        {"type": "text", "text": f"manana, {fecha}"},
+                        {"type": "text", "text": f"mañana, {fecha}"},
                         {"type": "text", "text": hora},
                         {"type": "text", "text": prof_name},
                     ]
@@ -74,13 +74,12 @@ def _build_payload(phone: str, patient_name: str, clinic_name: str,
         }
     else:
         msg = (
-            f"Hola {patient_name}, te recordamos tu turno en *{clinic_name}*:\n\n"
-            f"Manana, {fecha}\n"
-            f"{hora} hs\n"
-            f"{prof_name}\n\n"
-            f"Vas a poder asistir?\n"
-            f"Responde SI para confirmar\n"
-            f"Responde NO para cancelar"
+            f"🔔 Hola {patient_name}, te recordamos tu turno en *{clinic_name}*:\n\n"
+            f"📅 Mañana, {fecha}\n"
+            f"⏰ {hora} hs\n"
+            f"👨‍⚕️ {prof_name}\n\n"
+            f"¿Vas a poder asistir?\n"
+            f"Respondé *SI* para confirmar o *NO* para cancelar."
         )
         return {
             "messaging_product": "whatsapp",
