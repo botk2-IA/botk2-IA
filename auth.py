@@ -63,6 +63,52 @@ def clear_login_failures(key: str) -> None:
     _login_failures.pop(key, None)
 
 
+# ── Anti-bots del registro ───────────────────────────────────────────
+MAX_REGISTROS_POR_IP    = 3
+REGISTRO_WINDOW_SECONDS = 60 * 60
+FORM_MIN_SECONDS        = 3          # una persona tarda más que esto en completar el formulario
+FORM_MAX_SECONDS        = 2 * 60 * 60
+_registros: dict[str, list[float]] = {}
+
+
+def _firma_form(ts: str) -> str:
+    import hmac, hashlib
+    return hmac.new(f"registro:{SECRET_KEY}".encode(), ts.encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def form_token() -> str:
+    """Token firmado con la hora en que se mostró el formulario."""
+    ts = str(int(time.time()))
+    return f"{ts}.{_firma_form(ts)}"
+
+
+def form_token_valido(token: str) -> bool:
+    """El formulario se pidió desde la página y se completó en un tiempo humano."""
+    import hmac
+    try:
+        ts, firma = token.split(".", 1)
+        edad = time.time() - int(ts)
+    except (ValueError, AttributeError):
+        return False
+    if not hmac.compare_digest(firma, _firma_form(ts)):
+        return False
+    return FORM_MIN_SECONDS <= edad <= FORM_MAX_SECONDS
+
+
+def registro_bloqueado(ip: str) -> bool:
+    cutoff = time.time() - REGISTRO_WINDOW_SECONDS
+    recientes = [t for t in _registros.get(ip, []) if t > cutoff]
+    if recientes:
+        _registros[ip] = recientes
+    else:
+        _registros.pop(ip, None)
+    return len(recientes) >= MAX_REGISTROS_POR_IP
+
+
+def anotar_registro(ip: str) -> None:
+    _registros.setdefault(ip, []).append(time.time())
+
+
 def hash_password(password: str) -> str:
     return pwd_context.hash(password)
 

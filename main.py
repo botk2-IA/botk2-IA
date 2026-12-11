@@ -130,7 +130,13 @@ def landing_public(request: Request):
 
 @app.get("/register", response_class=HTMLResponse)
 def register_page(request: Request):
-    return templates.TemplateResponse("register.html", {"request": request, "error": None})
+    return _register_form(request)
+
+
+def _register_form(request: Request, error: str = None, status_code: int = 200):
+    return templates.TemplateResponse("register.html", {
+        "request": request, "error": error, "form_token": auth_module.form_token(),
+    }, status_code=status_code)
 
 
 @app.post("/register", response_class=HTMLResponse)
@@ -141,14 +147,22 @@ def register(
     password: str = Form(...),
     phone: str = Form(""),
     address: str = Form(""),
+    website: str = Form(""),      # campo trampa: invisible para personas, los bots lo llenan
+    form_token: str = Form(""),
     db: Session = Depends(database.get_db),
 ):
+    ip = auth_module.client_ip(request)
+    if website.strip() or not auth_module.form_token_valido(form_token):
+        print(f"[Register] Bloqueado posible bot ({ip}): {email!r}")
+        return _register_form(request, "No pudimos crear la cuenta. Recargá la página y probá de nuevo.", 400)
+    if auth_module.registro_bloqueado(ip):
+        print(f"[Register] Límite de registros por IP ({ip})")
+        return _register_form(request, "Demasiados registros desde esta conexión. Probá de nuevo en una hora.", 429)
+
     existing = db.query(models.Clinic).filter(models.Clinic.email == email).first()
     if existing:
-        return templates.TemplateResponse("register.html", {
-            "request": request,
-            "error": "Ya existe una cuenta con ese email."
-        })
+        return _register_form(request, "Ya existe una cuenta con ese email.")
+    auth_module.anotar_registro(ip)
 
     clinic = models.Clinic(
         name=name,
